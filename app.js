@@ -29,8 +29,27 @@ if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
+export function getAllowedOrigins() {
+  return env.clientUrl
+    .split(',')
+    .map((s) => s.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+}
+
+export function isOriginAllowed(origin) {
+  if (!origin) return true;
+  const cleanOrigin = origin.replace(/\/+$/, '');
+  const allowed = getAllowedOrigins();
+  if (allowed.includes('*') || allowed.includes(cleanOrigin)) return true;
+  if (process.env.ALLOW_VERCEL_PREVIEWS === 'true' && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(cleanOrigin)) {
+    return true;
+  }
+  return false;
+}
+
 export function createApp() {
   const app = express();
+  app.set('trust proxy', 1);
 
   app.use(
     helmet({
@@ -39,7 +58,13 @@ export function createApp() {
   );
   app.use(
     cors({
-      origin: env.clientUrl.split(',').map((s) => s.trim()),
+      origin(origin, callback) {
+        if (isOriginAllowed(origin)) {
+          return callback(null, true);
+        }
+        console.warn(`[CORS] Blocked origin: ${origin}. Allowed: ${getAllowedOrigins().join(', ')}`);
+        return callback(new Error(`CORS blocked for origin: ${origin}`));
+      },
       credentials: true,
     })
   );
@@ -51,6 +76,14 @@ export function createApp() {
   }
 
   app.use('/uploads', express.static(uploadsDir));
+
+  app.get('/', (_req, res) => {
+    res.json({
+      success: true,
+      message: 'RelayDrop API server is running',
+      health: '/api/health',
+    });
+  });
 
   app.get('/api/health', (_req, res) => {
     res.json({

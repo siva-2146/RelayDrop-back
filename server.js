@@ -1,6 +1,6 @@
 import http from 'http';
 import { Server as SocketIOServer } from 'socket.io';
-import { createApp } from './app.js';
+import { createApp, isOriginAllowed } from './app.js';
 import { env } from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
 
@@ -18,7 +18,10 @@ async function startServer() {
 
   ioInstance = new SocketIOServer(server, {
     cors: {
-      origin: env.clientUrl.split(',').map((s) => s.trim()),
+      origin(origin, callback) {
+        if (isOriginAllowed(origin)) return callback(null, true);
+        return callback(new Error(`Socket CORS blocked: ${origin}`));
+      },
       credentials: true,
     },
   });

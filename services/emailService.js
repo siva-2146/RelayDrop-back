@@ -3,6 +3,7 @@ import { env } from '../config/env.js';
 import { ApiError } from '../utils/ApiError.js';
 
 export function isSmtpConfigured() {
+  if (process.env.NODE_ENV === 'test') return false;
   return Boolean(env.smtp.host && env.smtp.user && env.smtp.pass);
 }
 
