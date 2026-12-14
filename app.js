@@ -41,7 +41,10 @@ export function isOriginAllowed(origin) {
   const cleanOrigin = origin.replace(/\/+$/, '');
   const allowed = getAllowedOrigins();
   if (allowed.includes('*') || allowed.includes(cleanOrigin)) return true;
-  if (process.env.ALLOW_VERCEL_PREVIEWS === 'true' && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(cleanOrigin)) {
+  if (
+    process.env.ALLOW_VERCEL_PREVIEWS !== 'false' &&
+    /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(cleanOrigin)
+  ) {
     return true;
   }
   return false;
@@ -63,7 +66,7 @@ export function createApp() {
           return callback(null, true);
         }
         console.warn(`[CORS] Blocked origin: ${origin}. Allowed: ${getAllowedOrigins().join(', ')}`);
-        return callback(new Error(`CORS blocked for origin: ${origin}`));
+        return callback(null, false);
       },
       credentials: true,
     })
